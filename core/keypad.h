@@ -34,6 +34,7 @@ struct touchpad_cx_state {
     int state;
     int reading;
     uint8_t port;
+    uint8_t target_addr;
 };
 
 struct touchpad_captivate_state {
