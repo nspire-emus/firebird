@@ -351,6 +351,15 @@ read_again:
 }
 
 /* 90050000 */
+static bool touchpad_cx_is_captivate() {
+    if (!emulate_cx2)
+        return false;
+    if (keypad.touchpad_cx.target_addr == 0x0A)
+        return true;
+    if (keypad.touchpad_cx.target_addr == 0x20)
+        return false;
+    return (features & 1) != 0;
+}
 void touchpad_cx_reset(void) {
     std::lock_guard<std::recursive_mutex> lg(keypad_mut);
     keypad.touchpad_cx = {};
@@ -358,11 +367,13 @@ void touchpad_cx_reset(void) {
 uint32_t touchpad_cx_read(uint32_t addr) {
     std::lock_guard<std::recursive_mutex> lg(keypad_mut);
     switch (addr & 0xFFFF) {
+        case 0x0004:
+            return keypad.touchpad_cx.target_addr;
         case 0x0010:
             if (!keypad.touchpad_cx.reading)
                 break;
             keypad.touchpad_cx.reading--;
-            if(emulate_cx2 && (features & 1))
+            if (touchpad_cx_is_captivate())
                 return touchpad_captivate_read();
             else
                 return touchpad_read(keypad.touchpad_cx.port++);
@@ -378,8 +389,11 @@ uint32_t touchpad_cx_read(uint32_t addr) {
 void touchpad_cx_write(uint32_t addr, uint32_t value) {
     std::lock_guard<std::recursive_mutex> lg(keypad_mut);
     switch (addr & 0xFFFF) {
+        case 0x0004:
+            keypad.touchpad_cx.target_addr = value & 0x7F;
+            return;
         case 0x0010:
-            if(emulate_cx2 && (features & 1)) {
+            if (touchpad_cx_is_captivate()) {
                 if (value & 0x100)
                     keypad.touchpad_cx.reading++;
                 else
